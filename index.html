@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Покер-калькулятор: Колл или Фолд</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#12151a" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #12151a; color: #f1f5f9; }
+    .app { max-width: 460px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 20px; margin: 0; }
+    .reset-btn {
+      padding: 8px 14px; border-radius: 9px; border: 1px solid #3b4656;
+      background: #1e242d; color: #e2e8f0; font-size: 13px; font-weight: 600;
+      cursor: pointer;
+    }
+    .reset-btn:active { background: #2d3748; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      flex: 1; padding: 12px; border: none; border-radius: 10px;
+      background: #1e242d; color: #94a3b8; font-weight: 600; font-size: 14px;
+      cursor: pointer;
+    }
+    .tab.active { background: #2563eb; color: #fff; }
+    .card {
+      background: #1a1f27; border: 1px solid #2a323e; border-radius: 14px;
+      padding: 14px; margin-bottom: 14px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .row:last-child { margin-bottom: 0; }
+    label { font-size: 14px; color: #cbd5e1; }
+    input, select {
+      width: 132px; padding: 11px 12px; border-radius: 9px;
+      border: 1px solid #3b4656; background: #0f1318; color: #fff;
+      font-size: 16px; text-align: right;
+    }
+    input::placeholder { color: #475569; }
+    .res-box { text-align: center; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .metric-val { font-size: 20px; font-weight: 700; }
+    .metric-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .verdict {
+      padding: 16px; border-radius: 12px; font-size: 24px;
+      font-weight: 800; letter-spacing: 1px;
+    }
+    .call { background: rgba(22, 163, 74, 0.25); color: #4ade80; border: 2px solid #22c55e; }
+    .fold { background: rgba(220, 38, 38, 0.25); color: #f87171; border: 2px solid #ef4444; }
+    .check { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 2px solid #475569; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Колл или Фолд</h1>
+      <button class="reset-btn" onclick="resetInputs()">Сброс</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabBasic" onclick="switchMode('basic')">По банку</button>
+      <button class="tab" id="tabMulti" onclick="switchMode('multi')">От оппонентов</button>
+    </div>
+
+    <div id="basicForm" class="card">
+      <div class="row">
+        <label for="outs1">Количество аутов</label>
+        <input type="number" id="outs1" value="10" placeholder="0" min="0" max="47" oninput="calc()" />
+      </div>
+      <div class="row">
+        <label for="street1">Улица</label>
+        <select id="street1" onchange="calc()">
+          <option value="Turn" selected>Turn</option>
+          <option value="Flop">Flop</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="toCall1">Нужно заколить</label>
+        <input type="number" id="toCall1" value="20" placeholder="0" min="0" step="any" oninput="calc()" />
+      </div>
+      <div class="row">
+        <label for="potAfter1">Банк после кола</label>
+        <input type="number" id="potAfter1" value="75" placeholder="0" min="0" step="any" oninput="calc()" />
+      </div>
+    </div>
+
+    <div id="multiForm" class="card hidden">
+      <div class="row">
+        <label for="outs2">Количество аутов</label>
+        <input type="number" id="outs2" value="8" placeholder="0" min="0" max="47" oninput="calc()" />
+      </div>
+      <div class="row">
+        <label for="street2">Улица</label>
+        <select id="street2" onchange="calc()">
+          <option value="Turn" selected>Turn</option>
+          <option value="Flop">Flop</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="potBefore2">Банк до ставки</label>
+        <input type="number" id="potBefore2" value="25" placeholder="0" min="0" step="any" oninput="calc()" />
+      </div>
+      <div class="row">
+        <label for="bet2">Ставка для кола</label>
+        <input type="number" id="bet2" value="4" placeholder="0" min="0" step="any" oninput="calc()" />
+      </div>
+      <div class="row">
+        <label for="opps2">Кол-во оппонентов</label>
+        <input type="number" id="opps2" value="2" placeholder="1" min="0" max="9" oninput="calc()" />
+      </div>
+    </div>
+
+    <div class="card res-box">
+      <div class="metrics">
+        <div>
+          <div class="metric-val" id="eqVal">21.74%</div>
+          <div class="metric-lbl">Эквити</div>
+        </div>
+        <div>
+          <div class="metric-val" id="ruleVal">20%</div>
+          <div class="metric-lbl">Правило 2/4</div>
+        </div>
+        <div>
+          <div class="metric-val" id="potOddsVal">26.67%</div>
+          <div class="metric-lbl">Шансы банка</div>
+        </div>
+      </div>
+      <div id="verdictBox" class="verdict fold">ФОЛД</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "poker_call_fold_state_v1";
+    const fieldIds = ["outs1", "street1", "toCall1", "potAfter1", "outs2", "street2", "potBefore2", "bet2", "opps2"];
+    let mode = "basic";
+
+    function switchMode(newMode) {
+      mode = newMode;
+      document.getElementById("tabBasic").classList.toggle("active", mode === "basic");
+      document.getElementById("tabMulti").classList.toggle("active", mode === "multi");
+      document.getElementById("basicForm").classList.toggle("hidden", mode !== "basic");
+      document.getElementById("multiForm").classList.toggle("hidden", mode !== "multi");
+      saveState();
+      calc();
+    }
+
+    function calcEquity(outs, street) {
+      const o = Math.max(0, Math.min(47, Number(outs) || 0));
+      if (street === "Turn") return o / 46;
+      return 1 - ((47 - o) / 47) * ((46 - o) / 46);
+    }
+
+    function calcRule24(outs, street) {
+      const o = Math.max(0, Math.min(47, Number(outs) || 0));
+      const mult = street === "Flop" ? 4 : 2;
+      return Math.min(100, o * mult);
+    }
+
+    function calc() {
+      let eq = 0, potOdds = 0, rulePct = 0, hasBet = false;
+
+      if (mode === "basic") {
+        const outs = document.getElementById("outs1").value;
+        const street = document.getElementById("street1").value;
+        const toCall = Number(document.getElementById("toCall1").value) || 0;
+        const potAfter = Number(document.getElementById("potAfter1").value) || 0;
+
+        eq = calcEquity(outs, street);
+        rulePct = calcRule24(outs, street);
+        potOdds = potAfter > 0 ? Math.min(1, toCall / potAfter) : 0;
+        hasBet = toCall > 0;
+      } else {
+        const outs = document.getElementById("outs2").value;
+        const street = document.getElementById("street2").value;
+        const potBefore = Number(document.getElementById("potBefore2").value) || 0;
+        const bet = Number(document.getElementById("bet2").value) || 0;
+        const opps = Number(document.getElementById("opps2").value) || 0;
+
+        eq = calcEquity(outs, street);
+        rulePct = calcRule24(outs, street);
+        const totalPot = potBefore + bet * opps + bet;
+        potOdds = totalPot > 0 ? bet / totalPot : 0;
+        hasBet = bet > 0;
+      }
+
+      document.getElementById("eqVal").textContent = (eq * 100).toFixed(2) + "%";
+      document.getElementById("ruleVal").textContent = rulePct + "%";
+      document.getElementById("potOddsVal").textContent = (potOdds * 100).toFixed(2) + "%";
+
+      const verdictBox = document.getElementById("verdictBox");
+      if (!hasBet) {
+        verdictBox.textContent = "ЧЕК";
+        verdictBox.className = "verdict check";
+      } else if (eq >= potOdds) {
+        verdictBox.textContent = "КОЛЛ";
+        verdictBox.className = "verdict call";
+      } else {
+        verdictBox.textContent = "ФОЛД";
+        verdictBox.className = "verdict fold";
+      }
+
+      saveState();
+    }
+
+    function resetInputs() {
+      if (mode === "basic") {
+        document.getElementById("outs1").value = "";
+        document.getElementById("toCall1").value = "";
+        document.getElementById("potAfter1").value = "";
+      } else {
+        document.getElementById("outs2").value = "";
+        document.getElementById("potBefore2").value = "";
+        document.getElementById("bet2").value = "";
+        document.getElementById("opps2").value = "";
+      }
+      calc();
+    }
+
+    function saveState() {
+      try {
+        const data = { mode, values: {} };
+        fieldIds.forEach((id) => {
+          data.values[id] = document.getElementById(id).value;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.values) {
+          fieldIds.forEach((id) => {
+            if (data.values[id] !== undefined) {
+              document.getElementById(id).value = data.values[id];
+            }
+          });
+        }
+        if (data.mode === "basic" || data.mode === "multi") {
+          mode = data.mode;
+          document.getElementById("tabBasic").classList.toggle("active", mode === "basic");
+          document.getElementById("tabMulti").classList.toggle("active", mode === "multi");
+          document.getElementById("basicForm").classList.toggle("hidden", mode !== "basic");
+          document.getElementById("multiForm").classList.toggle("hidden", mode !== "multi");
+        }
+      } catch (e) {}
+    }
+
+    loadState();
+    calc();
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
